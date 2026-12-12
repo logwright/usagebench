@@ -7,6 +7,7 @@ import { doctor } from "./doctor.ts";
 import { audit } from "./audit.ts";
 import { repro } from "./repro.ts";
 import { diff } from "./diff.ts";
+import { exportCmd } from "./export.ts";
 import { logFiles, parseLenient, readText, type LogAgent } from "./logs.ts";
 
 const HELP = `usagebench: token-usage QA for AI coding agent logs (Claude Code, Codex, antigravity-cli)
@@ -22,6 +23,8 @@ usage:
   usagebench repro [--latest|--session <id>] [--agent claude|codex] [--tracker <name>] [--out <dir>] [--max-kb 50]
                                            anonymized minimal repro + expected.json + issue.md
   usagebench diff [--days 7]                installed trackers vs usagebench on a temp copy of your recent logs
+  usagebench export --md [--latest|--session <id>] [--agent claude|codex]
+                                           per-session (and per-model) deduplicated totals as a Markdown table on stdout
   usagebench compare [--ccusage <cmd>] [--tokscale <cmd>] [--splitrail <bin>]
                                            trackers vs the bundled fixtures (scorecard)
   usagebench <claude|codex> [file.jsonl]    naive and deduplicated totals (all local logs when no file is given)
@@ -30,7 +33,7 @@ usage:
 compare, diff and repro --tracker run the trackers you have (ccusage, tokscale, splitrail); they may go online.`;
 
 const [cmd, ...rest] = process.argv.slice(2);
-const commands: Record<string, (a: string[]) => number> = { compare, doctor: () => doctor(), audit, repro, diff };
+const commands: Record<string, (a: string[]) => number> = { compare, doctor: () => doctor(), audit, repro, diff, export: exportCmd };
 // `--version` / `-v` anywhere: the package version (package.json sits one level above both src/ and dist/).
 if ([cmd, ...rest].some((a) => a === "--version" || a === "-v")) {
   console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version); process.exit(0);

@@ -126,7 +126,7 @@ try {
   const cN = claudeFx.reduce((s, f) => s + exp(f).naive.output, 0), cD = claudeFx.reduce((s, f) => s + exp(f).dedup.output, 0);
   const xN = codexFx.reduce((s, f) => s + exp(f).token_count_naive.output, 0), xD = codexFx.reduce((s, f) => s + exp(f).token_count_dedup.output, 0);
   // `<cmd> --help` / `-h`: help text, exit 0, under 1 s, and the command itself never runs (no writes).
-  for (const c of ["doctor", "audit", "repro", "diff", "compare", "claude", "codex", "agy"]) for (const flag of ["--help", "-h"]) {
+  for (const c of ["doctor", "audit", "repro", "diff", "compare", "export", "claude", "codex", "agy"]) for (const flag of ["--help", "-h"]) {
     const extra = c === "audit" ? ["--fix", "--yes"] : c === "repro" ? ["--out", "rp_help"] : [];
     const t0 = Date.now(), h = cli2(c, ...extra, flag), ms = Date.now() - t0;
     check(`${c} ${flag} prints help`, h.status === 0 && h.stdout.startsWith("usagebench:") && ms < 1000
@@ -144,6 +144,23 @@ ${v.stdout}${v.stderr}`);
     && d.stdout.includes("usage.iterations[0] non-zero: 2 (see anthropics/claude-code#95555)")
     && /effort per turn .*: high 0\.0%, medium 100\.0%, low 0\.0%/.test(d.stdout) && /compactions: 1 \(unique boundary uuids\); tokens dropped .*: 222,162/.test(d.stdout)
     && !d.stdout.includes(proj) && !/WARNING|NOTE/.test(d.stdout), `exit ${d.status}; want "${verdict}"\n${d.stdout}${d.stderr}`);
+  {
+    const ex = cli2("export", "--md");
+    const rows = ex.stdout.split(/\r?\n/).filter((l) => /^\| (claude|codex) \|/.test(l)).map((l) => l.split("|").map((c) => c.trim()));
+    const sum = (a: string) => rows.filter((r) => r[1] === a).reduce((s, r) => s + Number(r[6]), 0);
+    const xR = codexFx.reduce((s, f) => s + exp(f).dedup.output, 0);
+    const cRows = rows.filter((r) => r[1] === "codex").length;
+    check("export --md (temp home)", ex.status === 0 && ex.stdout.startsWith("# usagebench export") && !ex.stdout.includes(home)
+      && sum("claude") === cD && sum("codex") === xR && cRows === codexFx.length,
+      `exit ${ex.status}; claude ${sum("claude")} want ${cD}; codex ${sum("codex")} want ${xR}; codex rows ${cRows} want ${codexFx.length}\n${ex.stdout.slice(0, 600)}${ex.stderr}`);
+    const dataRows = (o: string) => o.split(/\r?\n/).filter((l) => /^\| (claude|codex) \|/.test(l)).length;
+    const el = cli2("export", "--md", "--latest");
+    check("export --md --latest one row", el.status === 0 && dataRows(el.stdout) === 1, `exit ${el.status}\n${el.stdout.slice(0, 400)}`);
+    const en = cli2("export", "--md", "--session", "no-such-id");
+    check("export --md --session unknown", en.status === 0 && en.stdout.includes("(no sessions found)"), `exit ${en.status}\n${en.stdout}`);
+    check("export without --md exits 2", cli2("export").status === 2, "expected exit 2");
+    check("export --agent gemini exits 2", cli2("export", "--md", "--agent", "gemini").status === 2, "expected exit 2");
+  }
   // transcript retention: settings.json is only read; 0 -> WARNING, unset + files 25+ days old -> NOTE with the count
   const settings = join(home, ".claude", "settings.json"), aged = join(proj, basename(claudeFx[0]));
   writeFileSync(settings, JSON.stringify({ cleanupPeriodDays: 0 }));

@@ -101,6 +101,7 @@ npx usagebench audit                  # plaintext secrets in your logs, masked (
 npx usagebench audit --fix            # dry run; add --yes to redact (backup: <file>.usagebench.bak)
 npx usagebench audit --latest --quiet  # newest session file only, silent when clean (Stop hook)
 npx usagebench repro --latest --agent claude   # repro.jsonl + expected.json + issue.md
+npx usagebench export --md --latest   # per-session deduplicated token totals as a Markdown table
 npx usagebench compare                # ccusage and tokscale vs the bundled fixtures (scorecard)
 npx usagebench diff --ccusage "npx -y ccusage@latest"   # a tracker vs usagebench on your last 7 days
 npx usagebench codex path/to/rollout-....jsonl         # totals for one file
