@@ -36,7 +36,8 @@ def claude_tokens(u):
 
 
 def codex_tokens(u):
-    # README "Known gaps": tokens.input is the raw input_tokens (no cache subtraction)
+    # schema_draft.md (settled, issue #1): tokens.input is the raw input_tokens, which includes
+    # cached_input_tokens, so no cache subtraction here; cache_read carries the cached subset.
     return {
         "input": u.get("input_tokens", 0),
         "output": u.get("output_tokens", 0),

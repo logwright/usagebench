@@ -157,6 +157,7 @@ def expected(agent, path):
         res.update(usage_lines=n, unique_messages=n, other_token_records=nck, rule="agy_planner_response")
     else:
         def conv(u):
+            # tokens.input keeps the raw input_tokens, which includes cached_input_tokens (schema_draft.md, issue #1)
             return {"input": u.get("input_tokens"), "output": u.get("output_tokens"),
                     "cache_write": u.get("cache_write_input_tokens"), "cache_read": u.get("cached_input_tokens"),
                     "reasoning": u.get("reasoning_output_tokens")}

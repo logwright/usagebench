@@ -269,8 +269,9 @@ usage("codex", records, { dedup: true, source: "token_count" });   // Codex fall
 
 ## Known gaps
 
-- Codex `tokens.input` is the raw `input_tokens`, which already includes `cache_read` (ccusage, tokscale and
-  splitrail all treat it that way; issue #1). Uncached input = `input - cache_read`.
+- Codex `tokens.input` is the raw `input_tokens`, which already includes `cache_read` (settled with sources in
+  [docs/schema_draft.md](docs/schema_draft.md); ccusage, tokscale and splitrail all treat it that way).
+  Uncached input = `input - cache_read`.
 - agy: whether `input_tokens` includes `cache_read_tokens` is unknown; the session id must be passed in
   (it comes from the `brain/<id>` folder name).
 - Fixtures cut at 200 lines can end on a `token_usage_record` whose matching `token_count` event was cut off,

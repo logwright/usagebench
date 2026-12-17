@@ -86,7 +86,8 @@ function stable(v: unknown): string {
 }
 
 function codexTokens(u: Record<string, any>): Tokens {
-  // tokens.input is the raw input_tokens; whether it includes cached_input_tokens is an open question.
+  // tokens.input is the raw input_tokens, which includes cached_input_tokens (settled, issue #1:
+  // docs/schema_draft.md). Codex's own TUI derives non-cached input as input_tokens - cached_input_tokens.
   return {
     input: num(u.input_tokens), output: num(u.output_tokens), cache_write: num(u.cache_write_input_tokens),
     cache_read: num(u.cached_input_tokens), reasoning: num(u.reasoning_output_tokens),
