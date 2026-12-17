@@ -11,12 +11,12 @@ that matters for token counting. The CLI has no network code and only reads your
 
 ## Upstream impact
 
-Status as of 2026-12-10.
+Status as of 2026-12-17.
 
 - Bug fix, merged: [Piebald-AI/splitrail#314](https://github.com/Piebald-AI/splitrail/pull/314) stops charging tokens again for re-emitted `token_count` events in Codex logs.
 - Feature, merged: [Piebald-AI/splitrail#313](https://github.com/Piebald-AI/splitrail/pull/313) warns when Claude Code's `cleanupPeriodDays` setting may delete older usage history.
 - Bug fix, merged: [kenn-io/agentsview#3666](https://github.com/kenn-io/agentsview/pull/3666) stops counting an Antigravity CLI auto-injected nudge as a user turn (session classification, not token totals).
-- Issue report, fix in review: [ccusage/ccusage#2672](https://github.com/ccusage/ccusage/issues/2672) on cache writes from zeroed compaction copies; a ccusage maintainer opened [#2681](https://github.com/ccusage/ccusage/pull/2681) following the proposed approach (not merged yet).
+- Issue report, fixed upstream: [ccusage/ccusage#2672](https://github.com/ccusage/ccusage/issues/2672) on cache writes from zeroed compaction copies; the ccusage maintainer merged the fix in [#2726](https://github.com/ccusage/ccusage/pull/2726) (2026-12-14, for the next release).
 - Comment on an existing issue, open: [anthropics/claude-code#95555](https://github.com/anthropics/claude-code/issues/95555), zeroed usage counters reproduced on 2.1.321 and pinned as a fixture.
 - Bug fix, in review: [phuryn/claude-usage#191](https://github.com/phuryn/claude-usage/pull/191) prices retired Opus 4 and 4.1 at their own rate.
 
