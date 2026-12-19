@@ -6,6 +6,14 @@ says where it was measured. Watch this repo (Watch → Custom → Releases) to g
 
 ## Claude Code
 
+### 2.1.286 (measured: `fixtures/claude/2.1.286_no-requestid-repeats`, the maintainer's local logs)
+- Assistant rows can carry `message.id` without `requestId`. In the fixture, 5 of the 10 messages (11 of 20 usage lines)
+  have no `requestId` on any of their rows; the other 5 have one on every row. Rows of one `message.id` repeat with
+  identical usage. Dedup key: `(sessionId, message.id)`. A key built from `message.id` plus `requestId` has no value
+  for the 5 messages without `requestId`, so a tracker using it sums every repeat of them (output 10,356 instead of 5,128).
+- In the maintainer's local logs every `claude-opus-5-5` row without `requestId` (199 rows) was written by 2.1.286;
+  no `claude-opus-5-5` row from another version lacked it.
+
 ### 2.1.321 (measured: `fixtures/claude/2.1.321_compaction-zeroed-usage.{original,continued}`, anthropics/claude-code#95555)
 - After a compaction, the continued session repeats assistant rows of the original session (same `message.id`
   and `requestId`) with the 4 top-level counters (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`,

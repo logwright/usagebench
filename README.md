@@ -75,22 +75,22 @@ Install once with `npm install -g usagebench`; the hook then runs offline and st
 
 | tool | version | result | note |
 |---|---|---|---|
-| ccusage | 20.1.2 | 10/10 | |
-| tokscale | 4.24.0 | 10/10 | |
+| ccusage | 20.1.2 | 10/10 | cases 1-10; not yet run on `2.1.286_no-requestid-repeats` |
+| tokscale | 4.24.0 | 10/10 | cases 1-10; not yet run on `2.1.286_no-requestid-repeats` |
 | splitrail | 3.13.1 | | edge case found in 3.13.1; fix merged in [Piebald-AI/splitrail#314](https://github.com/Piebald-AI/splitrail/pull/314) |
 
-10 Claude Code and Codex fixture files, 3 of them synthetic; the claude-code#95555 case is one case made of two files
-(`.original` + `.continued`), each with its own `.expected.json`. The tool results above cover all of them. agy is not compared because none of these tools reads its log format. Full numbers: [reports/tool-comparison.md](reports/tool-comparison.md).
+11 Claude Code and Codex cases in 12 fixture files, 3 of them synthetic; the claude-code#95555 case is one case made of two files
+(`.original` + `.continued`), each with its own `.expected.json`. The tool results above cover the first 10 cases; the 11th (`2.1.286_no-requestid-repeats`) has not been run against them yet. agy is not compared because none of these tools reads its log format. Full numbers: [reports/tool-comparison.md](reports/tool-comparison.md).
 
 ### Badge for trackers
 
 A tracker that passes every fixture can show it:
 
 ```md
-[![usagebench](https://img.shields.io/badge/usagebench-10%2F10%20fixtures-brightgreen)](https://github.com/logwright/usagebench/blob/HEAD/reports/tool-comparison.md)
+[![usagebench](https://img.shields.io/badge/usagebench-11%2F11%20fixtures-brightgreen)](https://github.com/logwright/usagebench/blob/HEAD/reports/tool-comparison.md)
 ```
 
-[![usagebench](https://img.shields.io/badge/usagebench-10%2F10%20fixtures-brightgreen)](reports/tool-comparison.md)
+[![usagebench](https://img.shields.io/badge/usagebench-11%2F11%20fixtures-brightgreen)](reports/tool-comparison.md)
 
 ## Quick start
 
