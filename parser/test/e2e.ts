@@ -272,6 +272,50 @@ try {
   rmSync(sc, { recursive: true, force: true });
 }
 
+// doctor estimates cache-break rewrites (synthetic logs, exact numbers, boundary values included)
+const wc = mkdtempSync(join(tmpdir(), "usagebench_waste_"));
+try {
+  const wp = join(wc, ".claude", "projects", "p");
+  mkdirSync(wp, { recursive: true });
+  const asst = (sid: string, id: string, ts: string, input: number, read: number, write: number, extra: object = {}) => JSON.stringify({
+    type: "assistant", sessionId: sid, timestamp: ts, isSidechain: false, ...extra,
+    message: { id, usage: { input_tokens: input, output_tokens: 5, cache_read_input_tokens: read, cache_creation_input_tokens: write } } });
+  const bnd = (sid: string, id: string, ts: string, pre: number) => JSON.stringify({
+    type: "system", subtype: "compact_boundary", uuid: id, sessionId: sid, timestamp: ts, compactMetadata: { preTokens: pre, postTokens: 1000 } });
+  // A: break 20,000 -> 999 (< 5%), rewrite 7,000; 999 -> 999 is no break; next row exactly 5% of 20,000 (1,000) after a 20,000 read is no break
+  writeFileSync(join(wp, "a.jsonl"), [
+    asst("A", "a1", "2026-01-01T00:00:01Z", 10, 20000, 100),
+    asst("A", "a2", "2026-01-01T00:00:02Z", 10, 999, 7000),
+    asst("A", "a3", "2026-01-01T00:00:03Z", 10, 20000, 50),
+    asst("A", "a4", "2026-01-01T00:00:04Z", 10, 1000, 60),
+    asst("A", "a5", "2026-01-01T00:00:05Z", 10, 0, 500, { isSidechain: true }),
+  ].join("\n") + "\n");
+  // B: a compact boundary between two messages, no cache break
+  writeFileSync(join(wp, "b.jsonl"), [
+    asst("B", "b1", "2026-01-01T00:00:01Z", 1, 140000, 9999),
+    bnd("B", "cb1", "2026-01-01T00:00:02Z", 150000),
+    asst("B", "b2", "2026-01-01T00:00:03Z", 1, 140000, 100),
+  ].join("\n") + "\n");
+  // C: healthy, cache_read grows, one repeated line of the same message.id
+  writeFileSync(join(wp, "c.jsonl"), [
+    asst("C", "c1", "2026-01-01T00:00:01Z", 5, 30000, 10),
+    asst("C", "c1", "2026-01-01T00:00:01Z", 5, 30000, 10),
+    asst("C", "c2", "2026-01-01T00:00:02Z", 5, 31000, 20),
+  ].join("\n") + "\n");
+  const wenv: NodeJS.ProcessEnv = { ...process.env, HOME: wc, USERPROFILE: wc };
+  delete wenv.CLAUDE_CONFIG_DIR; delete wenv.CODEX_HOME;
+  const wd = spawnSync(process.execPath, [cli, "doctor"], { encoding: "utf8", windowsHide: true, env: wenv, cwd: wc });
+  // cache_creation total (main + sidechain, deduped) = 100+7000+50+60+500+9999+100+10+20 = 17,839; rewrite after the one break = 7,000
+  check("doctor cache break estimates", wd.status === 0
+    && wd.stdout.includes("cache breaks (cache_read >= 20,000 then < 5% of it on the next main-context message): 1, in 1 of 3 sessions")
+    && wd.stdout.includes("cache_creation right after a break: 7,000 tokens (39.2% of all cache_creation)")
+    && wd.stdout.includes("dollar cost is not computed"), `exit ${wd.status}\n${wd.stdout}${wd.stderr}`);
+  const lines = wd.stdout.split("\n").filter((l) => l.includes("estimate:"));
+  check("doctor estimate lines carry no paths or ids", lines.length === 3 && lines.every((l) => !/p\/|a\.jsonl|\bcb1\b|\bb1\b/.test(l)), lines.join("\n"));
+} finally {
+  rmSync(wc, { recursive: true, force: true });
+}
+
 // audit --fix on a big log dir under a small heap: files are handled one at a time and streamed, never all in memory
 const big = mkdtempSync(join(tmpdir(), "usagebench_big_"));
 try {

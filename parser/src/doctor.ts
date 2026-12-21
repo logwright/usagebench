@@ -14,7 +14,39 @@ const pct = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)}%` : "n
 const tilde = (p: string) => { const h = homedir().replaceAll("\\", "/"), q = p.replaceAll("\\", "/"); return q.startsWith(h) ? "~" + q.slice(h.length) : q; };
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-interface AgentScan { files: number; skipped: number; bad: number; naive: Totals; dedup: Totals; extra: Record<string, number>; tc?: { naive: Totals; dedup: Totals }; effort?: Map<string, string> }
+// Estimate thresholds. Chosen as round numbers that sit well clear of noise, not measured limits:
+// a prompt cache read under 20k tokens is too small to matter, a drop below 5% of the previous read is a rebuild
+// rather than a partial hit.
+export const BREAK_MIN_PREV_READ = 20_000;
+export const BREAK_DROP_BELOW = 0.05;
+
+interface Waste { breaks: number; breakSessions: number; sessions: number; rewrite: number }
+
+// Main-context (non-sidechain) deduplicated messages per session in time order: cache breaks and the
+// cache_creation right after them. Counts only; nothing from the logs is kept.
+function wasteClaude(msgs: UsageRecord[]): Waste {
+  const bySession = new Map<string, { r: UsageRecord; i: number }[]>();
+  msgs.forEach((r, i) => {
+    if (r.is_sidechain) return;
+    const k = r.session_id ?? "";
+    (bySession.get(k) ?? bySession.set(k, []).get(k)!).push({ r, i });
+  });
+  const w: Waste = { breaks: 0, breakSessions: 0, sessions: bySession.size, rewrite: 0 };
+  for (const list of bySession.values()) {
+    list.sort((a, b) => (a.r.timestamp && b.r.timestamp && a.r.timestamp !== b.r.timestamp ? (a.r.timestamp < b.r.timestamp ? -1 : 1) : a.i - b.i));
+    let hit = false;
+    for (let j = 1; j < list.length; j++) {
+      const prev = list[j - 1].r.tokens.cache_read ?? 0, cur = list[j].r;
+      if (prev >= BREAK_MIN_PREV_READ && (cur.tokens.cache_read ?? 0) < prev * BREAK_DROP_BELOW) {
+        w.breaks++; hit = true; w.rewrite += cur.tokens.cache_write ?? 0;
+      }
+    }
+    if (hit) w.breakSessions++;
+  }
+  return w;
+}
+
+interface AgentScan { files: number; skipped: number; bad: number; naive: Totals; dedup: Totals; extra: Record<string, number>; tc?: { naive: Totals; dedup: Totals }; effort?: Map<string, string>; waste?: Waste }
 
 function scanAgent(agent: LogAgent, files: LogFile[], tick: () => void): AgentScan {
   const s: AgentScan = { files: 0, skipped: 0, bad: 0, naive: zero(), dedup: zero(), extra: {} };
@@ -90,6 +122,7 @@ function scanAgent(agent: LogAgent, files: LogFile[], tick: () => void): AgentSc
     for (const r of claudeLast.values()) for (const x of F) s.dedup[x] += r.tokens[x] ?? 0;
     s.extra = { usageLines, repeated, zeroedCopies, sideRows, sideFiles, serverToolMsgs: serverToolMsgs.size, compactions: compactUuids.size, droppedTokens };
     s.effort = effortByMsg;
+    s.waste = wasteClaude([...claudeLast.values()]);
   } else {
     s.extra = { sessions, compactedSessions, tcEvents, tcReemit };
     s.tc = tc;
@@ -142,6 +175,11 @@ export function doctor(): number {
       out.push(`  effort per turn (assistant rows with an effort field: ${fmt(eff.length)}): high ${pct(n("high"), eff.length)}, medium ${pct(n("medium"), eff.length)}, low ${pct(n("low"), eff.length)}`);
       out.push(`  compactions: ${fmt(s.extra.compactions)} (unique boundary uuids); tokens dropped (preTokens - postTokens, summed): `
         + (s.extra.compactions ? fmt(s.extra.droppedTokens) : "n/a"));
+      const w = s.waste!;
+      out.push(`  estimate: cache breaks (cache_read >= ${fmt(BREAK_MIN_PREV_READ)} then < ${BREAK_DROP_BELOW * 100}% of it on the next main-context message): ${fmt(w.breaks)}, `
+        + `in ${fmt(w.breakSessions)} of ${fmt(w.sessions)} sessions`);
+      out.push(`  estimate: cache_creation right after a break: ${fmt(w.rewrite)} tokens (${pct(w.rewrite, s.dedup.cache_write)} of all cache_creation)`);
+      out.push("  estimate: dollar cost is not computed; these are counts and token ratios on your own logs, not measured savings");
       out.push(...retention(all.claude));
       if (s.dedup.output) verdict.push(`Claude Code output by ${ratio(s.naive.output, s.dedup.output)}`);
     } else {

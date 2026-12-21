@@ -44,7 +44,7 @@ These rows bill nothing. If they replace the original under "last line wins", th
 disappear; if their leftover fields are summed, thinking tokens are counted twice. usagebench skips a row
 whose four top-level counters are all 0 when deduplicating, and does not count it as a message.
 Fixture pair: `fixtures/claude/2.1.321_compaction-zeroed-usage.original.jsonl` + `.continued.jsonl`.
-`usagebench doctor` reports how many such rows a machine has.
+`usagebench doctor` reports how many such rows a machine has. It also prints labeled estimates (counts and ratios, no dollar cost): cache breaks (cache_read >= 20,000 followed by < 5% of that), and cache_creation written right after a break.
 
 ## 4. Transcripts are deleted after `cleanupPeriodDays`
 

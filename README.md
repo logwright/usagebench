@@ -24,7 +24,7 @@ What it gives you:
 
 - **Conformance fixtures** with expected totals, cross-checked by the TypeScript parser, the Python fixture tool and an
   independent third computation ([tools/verify_independent.py](tools/verify_independent.py)).
-- **`usagebench doctor`**: how much a tracker that sums every usage line would overcount on your own logs.
+- **`usagebench doctor`**: how much a tracker that sums every usage line would overcount on your own logs, plus a labeled estimate of cache breaks and the cache_creation right after them (counts and ratios, no dollar cost).
 - **`usagebench compare` / `diff`**: run ccusage, tokscale or splitrail against the fixtures, or against a temp copy
   of your own recent logs, and see the per-field delta.
 - **`usagebench repro`**: turn a session where a tracker is off into a small anonymized repro + expected totals +
